@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAL for Research v2 — Grounded Socratic Reading Coach</title>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #f0efe9;
+      --ink: #17202a;
+      --ink-muted: #52606d;
+      --border: #d9d6cc;
+      --accent: #0f6b6e;
+      --accent-dark: #0a4e50;
+      --accent-soft: #e6f3f3;
+      --ok-bg: #ecfdf5;
+      --ok-ink: #047857;
+      --ok-border: #a7f3d0;
+      --warn-bg: #fffbeb;
+      --warn-ink: #b45309;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-ink: #b91c1c;
+      --err-border: #fecaca;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(23, 32, 42, 0.05);
+      --font: "Inter", "Segoe UI", system-ui, -apple-system, "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .lang-group {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .badge.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+    .badge.input-required { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
+    .badge.degraded { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-border); }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    main {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .pillar-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .pillar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .pillar strong {
+      color: var(--ink);
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12.5px;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .step-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .step-chip:hover { border-color: var(--accent); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stage-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: #fcfcfa;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+    }
+
+    textarea:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-family: var(--font);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button.primary:hover:not(:disabled) { background: var(--accent-dark); }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button.secondary {
+      background: var(--surface-alt);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.secondary:hover:not(:disabled) { border-color: var(--accent); }
+
+    .banner {
+      margin-top: 12px;
+      border-radius: 9px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .banner.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+    .banner.input-required { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
+    .banner.degraded { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-border); }
+
+    .banner code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.05);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .decode-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .claim-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fcfcfa;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .claim-box.flagged { border-color: var(--warn-border); background: #fffdf5; }
+    .claim-box.unverified { border-color: var(--err-border); background: #fff7f7; }
+
+    .claim-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .claim-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .anchor-quote {
+      font-size: 12.5px;
+      font-style: italic;
+      color: var(--ink-muted);
+      border-left: 3px solid var(--accent);
+      padding-left: 9px;
+      margin: 0;
+    }
+
+    .anchor-null {
+      font-size: 12px;
+      color: var(--warn-ink);
+      font-family: var(--mono);
+      margin: 0;
+    }
+
+    .prereq-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prereq-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fcfcfa;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .prereq-item.checked {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+
+    .prereq-item.low-flag {
+      border-color: var(--err-border);
+    }
+
+    .prereq-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .prereq-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-family: var(--mono);
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    .pill.bad { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); }
+    .pill.good { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+
+    .scaffold-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+
+    .scaffold-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fcfcfa;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scaffold-card h3 {
+      margin: 0;
+      font-size: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gate-readout {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .coach-box {
+      margin-top: 14px;
+      border: 2px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .coach-question {
+      margin: 6px 0 12px;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .rubric-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+    }
+
+    details.xai-drawer {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #faf9f5;
+      overflow: hidden;
+    }
+
+    details.xai-drawer summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.xai-drawer summary::-webkit-details-marker { display: none; }
+    details.xai-drawer summary::after { content: "▾"; font-size: 13px; }
+    details.xai-drawer[open] summary::after { content: "▴"; }
+
+    .xai-body {
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .xai-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 12.5px;
+    }
+
+    .xai-table th, .xai-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .xai-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .prob-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 130px;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 40px;
+      gap: 6px;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .prob-track {
+      height: 6px;
+      background: #e2e0d8;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .muted { color: var(--ink-muted); font-size: 12.5px; }
+    .mono { font-family: var(--mono); }
+    .hidden { display: none !important; }
+
+    footer {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 0 20px 32px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark">PAL</div>
+        <div>
+          <h1>PAL for Research v2</h1>
+          <div class="brand-sub">Education Track · <span class="mono">gemini-sprints26hyd-1270</span> · <span class="mono">asia-south1</span> · Zero Static Mockups</div>
+        </div>
+      </div>
+      <div class="header-controls">
+        <div class="lang-group" role="group" aria-label="Scaffolding language">
+          <button type="button" class="lang-btn active" data-lang="en">English</button>
+          <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
+          <button type="button" class="lang-btn" data-lang="hinglish">Hinglish</button>
+        </div>
+        <span id="healthBadge" class="badge"><span class="badge-dot"></span>Checking API</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="globalAlert" class="banner degraded hidden" role="alert"></div>
+
+    <div class="pillar-bar">
+      <div class="pillar">
+        <strong>EDM · Prerequisite Gating</strong>
+        Ordered dependency checkboxes unlock coaching only after missing concepts are mastered.
+      </div>
+      <div class="pillar">
+        <strong>LAK / XAI · Calibrated Telemetry</strong>
+        <span class="mono">gemini-decision-2</span> values &amp; confidence exposed inside collapsible drawers.
+      </div>
+      <div class="pillar">
+        <strong>AIED · Socratic Scaffolding</strong>
+        <span class="mono">gemini-4-neon</span> analogies in EN / Hindi / Hinglish — never full-answer dumps.
+      </div>
+    </div>
+
+    <nav class="stepper" aria-label="Pipeline stages">
+      <a class="step-chip" href="#stage1"><span>1. Decode</span><span id="pill-s1" class="badge">idle</span></a>
+      <a class="step-chip" href="#stage2"><span>2. Prereqs</span><span id="pill-s2" class="badge">idle</span></a>
+      <a class="step-chip" href="#stage3"><span>3. Scaffold</span><span id="pill-s3" class="badge">idle</span></a>
+      <a class="step-chip" href="#stage4"><span>4. Coach</span><span id="pill-s4" class="badge">idle</span></a>
+    </nav>
+
+    <!-- STAGE 1 -->
+    <section id="stage1" class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="stage-label">Stage 1 · POST /api/decode</span>
+          <h2>Grounded Research Decoder</h2>
+          <p class="card-desc">Paste a real research paper abstract or excerpt. PAL extracts problem, core idea, method, and limitations with server-side verbatim anchor verification.</p>
+        </div>
+        <span id="s1Badge" class="badge">idle</span>
+      </div>
+      <textarea id="sourceText" placeholder="Paste a real research paper abstract, methodology paragraph, or section excerpt here (minimum 40 characters). No canned mock papers are bundled."></textarea>
+      <div class="actions">
+        <button id="btnDecode" class="primary" type="button">Run Stage 1 Decode</button>
+        <button id="btnReset" class="secondary" type="button">Reset Session</button>
+        <span class="muted">Model: <span class="mono">gemini-4-neon</span></span>
+      </div>
+      <div id="s1Output"></div>
+    </section>
+
+    <!-- STAGE 2 -->
+    <section id="stage2" class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="stage-label">Stage 2 · POST /api/prereqs</span>
+          <h2>Prerequisite Dependency Calibration (EDM)</h2>
+          <p class="card-desc">Extracts 3–5 ordered prerequisites and calibrates each concept's essential-dependency value &amp; confidence via <span class="mono">gemini-decision-2</span>. Check off concepts you already understand.</p>
+        </div>
+        <span id="s2Badge" class="badge">idle</span>
+      </div>
+      <div class="actions">
+        <button id="btnPrereqs" class="primary" type="button" disabled>Extract &amp; Calibrate Prerequisites</button>
+        <button id="btnCheckAll" class="secondary hidden" type="button">Check All</button>
+        <button id="btnUncheckAll" class="secondary hidden" type="button">Uncheck All</button>
+        <span class="muted">Thresholds: confidence &ge; <span class="mono">0.70</span> · value &ge; <span class="mono">0.60</span></span>
+      </div>
+      <div id="s2Output"></div>
+      <div id="s2Xai"></div>
+    </section>
+
+    <!-- STAGE 3 -->
+    <section id="stage3" class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="stage-label">Stage 3 · POST /api/scaffold</span>
+          <h2>Targeted Socratic Scaffolding (AIED)</h2>
+          <p class="card-desc">Scoped strictly to your <strong>unchecked</strong> prerequisites using everyday analogies in your selected language (<span id="langReadout" class="mono">en</span>). Already-checked concepts are excluded.</p>
+        </div>
+        <span id="s3Badge" class="badge">idle</span>
+      </div>
+      <div class="actions">
+        <button id="btnScaffold" class="primary" type="button" disabled>Generate Scaffolding for Unchecked</button>
+        <span id="uncheckedSummary" class="muted">Run Stage 2 to see unchecked prerequisites.</span>
+      </div>
+      <div id="s3Output"></div>
+      <div id="s3Xai"></div>
+    </section>
+
+    <!-- STAGE 4 -->
+    <section id="stage4" class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <span class="stage-label">Stage 4 · POST /api/coach</span>
+          <h2>Gated Socratic Coach</h2>
+          <p class="card-desc">Python pre-gate runs first: returns <span class="mono">input-required</span> if any prerequisite is unchecked, confidence &lt; <span class="mono">0.70</span>, or value &lt; <span class="mono">0.60</span>. Once unlocked, returns exactly <strong>1</strong> guiding question &amp; rubric grounded strictly in Stage 1 text.</p>
+        </div>
+        <span id="s4Badge" class="badge">idle</span>
+      </div>
+      <div id="gateReadout" class="gate-readout"></div>
+      <label for="learnerAttempt" class="muted" style="display:block; margin-top:12px; margin-bottom:4px;">Your current reasoning attempt (optional — or test asking "Just give me the final answer"):</label>
+      <textarea id="learnerAttempt" style="min-height: 78px;" placeholder="Write a 1–2 sentence hypothesis about how the paper's method works, or leave blank to begin coaching."></textarea>
+      <div class="actions">
+        <button id="btnCoach" class="primary" type="button">Ask Socratic Coach</button>
+        <span class="muted">Always invokes server-side Python gate before any Gemini call.</span>
+      </div>
+      <div id="s4Output"></div>
+      <div id="s4Xai"></div>
+    </section>
+  </main>
+
+  <footer>
+    PAL for Research v2 · Stateless FastAPI on Google Cloud Run (<span class="mono">asia-south1</span>) · <span class="mono">google-genai</span> (<span class="mono">v1beta</span>, <span class="mono">store=False</span>) · <span class="mono">GEMINI_API_KEY</span> from env only · Failures surfaced honestly
+  </footer>
+
+  <script>
+    const state = {
+      language: "en",
+      sourceText: "",
+      decoded: null,
+      prerequisites: [],
+      scaffolds: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(value) {
+      if (value === null || value === undefined) return "";
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function setBadge(stageId, status, label) {
+      const normalized = ["ok", "input-required", "degraded"].includes(status) ? status : "";
+      const text = label || status || "idle";
+      const mainBadge = $(stageId + "Badge");
+      const chipBadge = $("pill-" + stageId);
+      if (mainBadge) {
+        mainBadge.className = "badge " + normalized;
+        mainBadge.textContent = text;
+      }
+      if (chipBadge) {
+        chipBadge.className = "badge " + normalized;
+        chipBadge.textContent = text;
+      }
+    }
+
+    function showGlobalAlert(html, level = "degraded") {
+      const el = $("globalAlert");
+      el.className = "banner " + level;
+      el.innerHTML = html;
+      el.classList.remove("hidden");
+    }
+
+    function hideGlobalAlert() {
+      $("globalAlert").classList.add("hidden");
+    }
+
+    function getUncheckedIds() {
+      return state.prerequisites.filter((p) => !p.checked).map((p) => p.id);
+    }
+
+    function updateGateReadout() {
+      const unchecked = getUncheckedIds();
+      const el = $("gateReadout");
+      const sum = $("uncheckedSummary");
+
+      if (!state.prerequisites.length) {
+        el.innerHTML = `<span class="pill">Prereqs: none calibrated</span>`;
+        sum.textContent = "Run Stage 2 to see unchecked prerequisites.";
+        $("btnScaffold").disabled = true;
+        return;
+      }
+
+      const confs = state.prerequisites
+        .map((p) => p.dependency_confidence)
+        .filter((v) => typeof v === "number");
+      const vals = state.prerequisites
+        .map((p) => p.dependency_value)
+        .filter((v) => typeof v === "number");
+      const minConf = confs.length ? Math.min(...confs) : null;
+      const minVal = vals.length ? Math.min(...vals) : null;
+
+      const uClass = unchecked.length === 0 ? "good" : "bad";
+      const cClass = minConf !== null && minConf >= 0.70 ? "good" : "bad";
+      const vClass = minVal !== null && minVal >= 0.60 ? "good" : "bad";
+
+      el.innerHTML = `
+        <span class="pill ${uClass}">Unchecked: ${unchecked.length}</span>
+        <span class="pill ${cClass}">Min confidence: ${minConf !== null ? minConf.toFixed(2) : "missing"} (req &ge; 0.70)</span>
+        <span class="pill ${vClass}">Min value: ${minVal !== null ? minVal.toFixed(2) : "missing"} (req &ge; 0.60)</span>
+      `;
+
+      sum.textContent = unchecked.length
+        ? `${unchecked.length} unchecked prerequisite(s): ${unchecked.join(", ")}`
+        : "0 unchecked — all prerequisites mastered! Stage 4 Coach is unlocked (if calibration passes).";
+      $("btnScaffold").disabled = false;
+    }
+
+    function renderXaiDrawer(containerId, xai) {
+      const container = $(containerId);
+      if (!xai) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const rows = (xai.decisions || []).map((d) => {
+        const confClass = d.below_confidence_threshold ? "bad" : "good";
+        const valClass = d.below_value_threshold ? "bad" : "";
+        let probsHtml = "<span class='muted'>—</span>";
+        if (d.probabilities && Object.keys(d.probabilities).length) {
+          probsHtml = `<div class="prob-bar-wrap">` +
+            Object.entries(d.probabilities).map(([k, v]) => {
+              const label = d.legend && d.legend[k] ? `${k}: ${String(d.legend[k]).slice(0, 18)}` : k;
+              const pct = Math.max(0, Math.min(100, Math.round(Number(v) * 100)));
+              return `<div class="prob-row">
+                <span title="${esc(d.legend && d.legend[k] ? d.legend[k] : k)}">${esc(label.slice(0, 11))}</span>
+                <div class="prob-track"><div class="prob-fill" style="width:${pct}%"></div></div>
+                <span>${Number(v).toFixed(2)}</span>
+              </div>`;
+            }).join("") +
+            `</div>`;
+        }
+
+        const displayVal = typeof d.value === "number" ? d.value.toFixed(2) : esc(d.value);
+        return `<tr>
+          <td><strong>${esc(d.label)}</strong><div class="muted mono">${esc(d.question_id)} (${esc(d.question_type)})</div></td>
+          <td><span class="pill ${valClass}">${displayVal}</span></td>
+          <td><span class="pill ${confClass}">${Number(d.confidence).toFixed(2)}</span></td>
+          <td>${probsHtml}</td>
+        </tr>`;
+      }).join("");
+
+      const tableHtml = rows
+        ? `<table class="xai-table">
+            <thead><tr><th>Decision</th><th>Value</th><th>Confidence</th><th>Distribution</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`
+        : "";
+
+      const openAttr = xai.low_confidence ? "open" : "";
+      const ruleHtml = xai.gate_rule ? `<div class="muted" style="margin-top:6px;">Gate rule: <span class="mono">${esc(xai.gate_rule)}</span></div>` : "";
+
+      container.innerHTML = `
+        <details class="xai-drawer" ${openAttr}>
+          <summary>Why did PAL decide this? (${esc(xai.model)} · ${esc(xai.summary)})</summary>
+          <div class="xai-body">
+            <p style="margin:10px 0 4px;">${esc(xai.why_pal_decided)}</p>
+            <div class="muted">Thresholds: confidence &ge; <span class="mono">${xai.thresholds.min_confidence.toFixed(2)}</span> · value &ge; <span class="mono">${xai.thresholds.min_value.toFixed(2)}</span></div>
+            ${ruleHtml}
+            ${tableHtml}
+          </div>
+        </details>
+      `;
+    }
+
+    function renderErrorBanner(targetEl, httpStatus, payload) {
+      const err = payload && payload.error ? payload.error : null;
+      const code = err ? err.code : "HTTP_ERROR";
+      const msg = (err && err.message) || (payload && payload.message) || `Request failed with HTTP ${httpStatus}.`;
+      const upstream = err && err.upstream_status ? ` (upstream ${err.upstream_status})` : "";
+      const retry = err && err.retryable ? " · Retryable" : "";
+      targetEl.innerHTML = `
+        <div class="banner degraded">
+          <strong>DEGRADED · HTTP ${esc(httpStatus)}${esc(upstream)} · <code>${esc(code)}</code>${esc(retry)}</strong><br/>
+          ${esc(msg)}
+        </div>
+      `;
+    }
+
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = { status: "degraded", message: `Non-JSON response (HTTP ${res.status})` };
+      }
+      return { ok: res.ok, httpStatus: res.status, data };
+    }
+
+    function renderClaimCard(label, item, isLimitation = false) {
+      if (!item) return "";
+      const status = item.grounding_status;
+      const badgeClass = status === "verified" ? "ok" : status === "unstated" ? "input-required" : "degraded";
+      const boxClass = status === "verified" ? "" : status === "unstated" ? "flagged" : "unverified";
+      const anchorHtml = item.verbatim_anchor
+        ? `<p class="anchor-quote">"${esc(item.verbatim_anchor)}"</p>`
+        : `<p class="anchor-null">verbatim_anchor: null (${isLimitation ? "unstated limitation flagged" : "no verbatim anchor"})</p>`;
+
+      return `
+        <div class="claim-box ${boxClass}">
+          <div class="claim-head">
+            <span class="claim-label">${esc(label)}</span>
+            <span class="badge ${badgeClass}">${esc(status)}</span>
+          </div>
+          <div>${esc(item.claim)}</div>
+          ${anchorHtml}
+          ${item.note ? `<div class="muted">${esc(item.note)}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function renderPrereqList() {
+      const out = $("s2Output");
+      if (!state.prerequisites.length) return;
+      const itemsHtml = state.prerequisites.map((p, idx) => {
+        const depBadges = (p.depends_on || []).length
+          ? `Depends on: ${(p.depends_on || []).map((d) => `<span class="pill">${esc(d)}</span>`).join(" ")}`
+          : `Root concept`;
+        const flagClass = p.low_confidence || p.low_value ? "low-flag" : "";
+        const checkedClass = p.checked ? "checked" : "";
+        const confClass = p.low_confidence ? "bad" : "good";
+        const valClass = p.low_value ? "bad" : "good";
+        return `
+          <label class="prereq-item ${checkedClass} ${flagClass}">
+            <input type="checkbox" data-prereq-idx="${idx}" ${p.checked ? "checked" : ""} />
+            <div>
+              <div><strong>${esc(p.order)}. ${esc(p.name)}</strong> <span class="muted mono">(${esc(p.id)})</span></div>
+              <div style="font-size:13.5px; margin-top:2px;">${esc(p.why_needed)}</div>
+              <div class="prereq-meta">
+                <span class="pill ${valClass}">value: ${p.dependency_value !== null ? p.dependency_value.toFixed(2) : "—"}</span>
+                <span class="pill ${confClass}">conf: ${p.dependency_confidence !== null ? p.dependency_confidence.toFixed(2) : "—"}</span>
+                <span class="pill">diff: ${esc(p.difficulty_label || "—")} (${p.difficulty_score !== null ? p.difficulty_score.toFixed(2) : "—"})</span>
+                <span>${depBadges}</span>
+              </div>
+            </div>
+          </label>
+        `;
+      }).join("");
+
+      const banner = out.querySelector(".banner");
+      const bannerHtml = banner ? banner.outerHTML : "";
+      out.innerHTML = `${bannerHtml}<div class="prereq-list">${itemsHtml}</div>`;
+
+      out.querySelectorAll("input[type='checkbox'][data-prereq-idx]").forEach((cb) => {
+        cb.addEventListener("change", (ev) => {
+          const i = Number(ev.target.dataset.prereqIdx);
+          state.prerequisites[i].checked = ev.target.checked;
+          renderPrereqList();
+          updateGateReadout();
+        });
+      });
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        const badge = $("healthBadge");
+        if (data.api_key_configured) {
+          badge.className = "badge ok";
+          badge.innerHTML = `<span class="badge-dot"></span>API Ready`;
+          hideGlobalAlert();
+        } else {
+          badge.className = "badge degraded";
+          badge.innerHTML = `<span class="badge-dot"></span>Degraded: No Key`;
+          showGlobalAlert(
+            `<strong>DEGRADED · HTTP 503</strong> — <code>GEMINI_API_KEY</code> is not set in the server environment. ` +
+            `Live Gemini routes will honestly report 503 degraded. Python pre-gates in Stage 4 still operate deterministically.`,
+            "degraded"
+          );
+        }
+      } catch (err) {
+        const badge = $("healthBadge");
+        badge.className = "badge degraded";
+        badge.innerHTML = `<span class="badge-dot"></span>Offline`;
+        showGlobalAlert(`<strong>Health check failed:</strong> ${esc(err.message)}`, "degraded");
+      }
+    }
+
+    // Language switcher
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".lang-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.language = btn.dataset.lang;
+        $("langReadout").textContent = state.language;
+      });
+    });
+
+    // Reset
+    $("btnReset").addEventListener("click", () => {
+      state.sourceText = "";
+      state.decoded = null;
+      state.prerequisites = [];
+      state.scaffolds = [];
+      $("sourceText").value = "";
+      $("learnerAttempt").value = "";
+      $("s1Output").innerHTML = "";
+      $("s2Output").innerHTML = "";
+      $("s2Xai").innerHTML = "";
+      $("s3Output").innerHTML = "";
+      $("s3Xai").innerHTML = "";
+      $("s4Output").innerHTML = "";
+      $("s4Xai").innerHTML = "";
+      $("btnPrereqs").disabled = true;
+      $("btnCheckAll").classList.add("hidden");
+      $("btnUncheckAll").classList.add("hidden");
+      ["s1", "s2", "s3", "s4"].forEach((s) => setBadge(s, "", "idle"));
+      updateGateReadout();
+    });
+
+    // Stage 1: Decode
+    $("btnDecode").addEventListener("click", async () => {
+      const text = $("sourceText").value.trim();
+      const btn = $("btnDecode");
+      const out = $("s1Output");
+      btn.disabled = true;
+      btn.textContent = "Decoding with gemini-4-neon…";
+      setBadge("s1", "", "running");
+
+      try {
+        const { ok, httpStatus, data } = await postJson("/api/decode", { source_text: text });
+        if (!ok || data.error) {
+          setBadge("s1", "degraded", `degraded (${httpStatus})`);
+          renderErrorBanner(out, httpStatus, data);
+          return;
+        }
+        setBadge("s1", data.status, data.status);
+        if (data.status === "input-required") {
+          out.innerHTML = `<div class="banner input-required"><strong>INPUT REQUIRED</strong> — ${esc(data.message)}</div>`;
+          return;
+        }
+
+        state.sourceText = text;
+        state.decoded = data.decoded;
+        state.prerequisites = [];
+        $("btnPrereqs").disabled = false;
+        $("btnCheckAll").classList.add("hidden");
+        $("btnUncheckAll").classList.add("hidden");
+        $("s2Output").innerHTML = "";
+        $("s2Xai").innerHTML = "";
+        $("s3Output").innerHTML = "";
+        $("s3Xai").innerHTML = "";
+        updateGateReadout();
+
+        const bannerClass = data.has_unverified_anchor ? "degraded" : data.limitations_flagged ? "input-required" : "ok";
+        const limCards = (data.decoded.limitations || [])
+          .map((item, idx) => renderClaimCard(`Limitation ${idx + 1}`, item, true))
+          .join("");
+
+        out.innerHTML = `
+          <div class="banner ${bannerClass}">
+            <strong>${esc(data.status.toUpperCase())}</strong> — ${esc(data.grounding_summary)}<br/>
+            ${esc(data.message)}
+          </div>
+          <div class="decode-grid">
+            ${renderClaimCard("Problem", data.decoded.problem)}
+            ${renderClaimCard("Core Idea", data.decoded.core_idea)}
+            ${renderClaimCard("Method", data.decoded.method)}
+            ${limCards}
+          </div>
+        `;
+      } catch (err) {
+        setBadge("s1", "degraded", "network error");
+        out.innerHTML = `<div class="banner degraded"><strong>Network Error:</strong> ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Stage 1 Decode";
+      }
+    });
+
+    // Stage 2: Prerequisites
+    $("btnPrereqs").addEventListener("click", async () => {
+      const btn = $("btnPrereqs");
+      const out = $("s2Output");
+      btn.disabled = true;
+      btn.textContent = "Calibrating with gemini-decision-2…";
+      setBadge("s2", "", "running");
+
+      try {
+        const { ok, httpStatus, data } = await postJson("/api/prereqs", {
+          source_text: state.sourceText,
+          decoded: state.decoded || {},
+        });
+        if (!ok || data.error) {
+          setBadge("s2", "degraded", `degraded (${httpStatus})`);
+          renderErrorBanner(out, httpStatus, data);
+          renderXaiDrawer("s2Xai", null);
+          return;
+        }
+        setBadge("s2", data.status, data.status);
+        if (data.status === "input-required") {
+          out.innerHTML = `<div class="banner input-required"><strong>INPUT REQUIRED</strong> — ${esc(data.message)}</div>`;
+          return;
+        }
+
+        state.prerequisites = data.prerequisites || [];
+        const bClass = data.status === "degraded" ? "degraded" : "ok";
+        out.innerHTML = `<div class="banner ${bClass}"><strong>${esc(data.status.toUpperCase())}</strong> — ${esc(data.message)}</div>`;
+        renderPrereqList();
+        renderXaiDrawer("s2Xai", data.xai);
+        $("btnCheckAll").classList.remove("hidden");
+        $("btnUncheckAll").classList.remove("hidden");
+        updateGateReadout();
+      } catch (err) {
+        setBadge("s2", "degraded", "network error");
+        out.innerHTML = `<div class="banner degraded"><strong>Network Error:</strong> ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Extract & Calibrate Prerequisites";
+      }
+    });
+
+    $("btnCheckAll").addEventListener("click", () => {
+      state.prerequisites.forEach((p) => { p.checked = true; });
+      renderPrereqList();
+      updateGateReadout();
+    });
+
+    $("btnUncheckAll").addEventListener("click", () => {
+      state.prerequisites.forEach((p) => { p.checked = false; });
+      renderPrereqList();
+      updateGateReadout();
+    });
+
+    // Stage 3: Scaffold
+    $("btnScaffold").addEventListener("click", async () => {
+      const btn = $("btnScaffold");
+      const out = $("s3Output");
+      btn.disabled = true;
+      btn.textContent = "Generating analogies…";
+      setBadge("s3", "", "running");
+
+      try {
+        const { ok, httpStatus, data } = await postJson("/api/scaffold", {
+          source_text: state.sourceText,
+          decoded: state.decoded || {},
+          prerequisites: state.prerequisites,
+          unchecked_prereqs: getUncheckedIds(),
+          language: state.language,
+        });
+        if (!ok || data.error) {
+          setBadge("s3", "degraded", `degraded (${httpStatus})`);
+          renderErrorBanner(out, httpStatus, data);
+          renderXaiDrawer("s3Xai", null);
+          return;
+        }
+        setBadge("s3", data.status, data.status);
+        if (data.status === "input-required") {
+          out.innerHTML = `<div class="banner input-required"><strong>INPUT REQUIRED</strong> — ${esc(data.message)}</div>`;
+          renderXaiDrawer("s3Xai", data.xai);
+          return;
+        }
+
+        const cardsHtml = (data.scaffolds || []).map((c) => `
+          <div class="scaffold-card">
+            <h3>
+              <span>${esc(c.prereq_name)}</span>
+              ${c.everyday_domain ? `<span class="badge">${esc(c.everyday_domain)}</span>` : ""}
+            </h3>
+            <div><strong>Everyday Analogy:</strong> ${esc(c.analogy)}</div>
+            <div><strong>Bridge to Paper:</strong> ${esc(c.bridge_to_paper)}</div>
+            <div class="banner ok" style="margin-top:4px;"><strong>Quick Check:</strong> ${esc(c.check_question)}</div>
+          </div>
+        `).join("");
+
+        const bClass = data.status === "degraded" ? "degraded" : "ok";
+        out.innerHTML = `
+          <div class="banner ${bClass}">
+            <strong>${esc(data.status.toUpperCase())}</strong> · lang=<code>${esc(data.language)}</code> · depth=<code>${esc(data.scaffold_depth)}</code> — ${esc(data.message)}
+          </div>
+          <div class="scaffold-grid">${cardsHtml}</div>
+        `;
+        renderXaiDrawer("s3Xai", data.xai);
+      } catch (err) {
+        setBadge("s3", "degraded", "network error");
+        out.innerHTML = `<div class="banner degraded"><strong>Network Error:</strong> ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Scaffolding for Unchecked";
+      }
+    });
+
+    // Stage 4: Coach
+    $("btnCoach").addEventListener("click", async () => {
+      const btn = $("btnCoach");
+      const out = $("s4Output");
+      btn.disabled = true;
+      btn.textContent = "Checking gate & coaching…";
+      setBadge("s4", "", "running");
+
+      const confs = state.prerequisites
+        .map((p) => p.dependency_confidence)
+        .filter((v) => typeof v === "number");
+      const vals = state.prerequisites
+        .map((p) => p.dependency_value)
+        .filter((v) => typeof v === "number");
+
+      try {
+        const { ok, httpStatus, data } = await postJson("/api/coach", {
+          source_text: state.sourceText || $("sourceText").value.trim(),
+          decoded: state.decoded || {},
+          prerequisites: state.prerequisites,
+          unchecked_prereqs: getUncheckedIds(),
+          learner_attempt: $("learnerAttempt").value.trim(),
+          language: state.language,
+          stage2_min_confidence: confs.length ? Math.min(...confs) : null,
+          stage2_min_value: vals.length ? Math.min(...vals) : null,
+        });
+
+        if (!ok || data.error) {
+          setBadge("s4", "degraded", `degraded (${httpStatus})`);
+          renderErrorBanner(out, httpStatus, data);
+          renderXaiDrawer("s4Xai", null);
+          return;
+        }
+
+        setBadge("s4", data.status, data.status);
+        renderXaiDrawer("s4Xai", data.xai);
+
+        if (data.status === "input-required" || !data.gate_passed) {
+          const blocked = (data.blocked_by || []).length
+            ? `<div class="muted" style="margin-top:4px;">Blocked by: <code>${esc(data.blocked_by.join(", "))}</code></div>`
+            : "";
+          out.innerHTML = `
+            <div class="banner input-required">
+              <strong>INPUT REQUIRED · <code>${esc(data.reason_code || "GATE_BLOCKED")}</code></strong><br/>
+              ${esc(data.message)}
+              ${blocked}
+            </div>
+          `;
+          return;
+        }
+
+        const v = data.verification || {};
+        const refusalHtml = data.refusal_note
+          ? `<div class="banner input-required" style="margin-bottom:10px;"><strong>Socratic Guardrail:</strong> ${esc(data.refusal_note)}</div>`
+          : "";
+        const hintsHtml = (data.rubric_hints || []).map((h) => `<li>${esc(h)}</li>`).join("");
+        const anchorHtml = data.focus_anchor
+          ? `<p class="anchor-quote" style="margin-top:10px;">Source anchor (${esc(v.focus_anchor_status)}): "${esc(data.focus_anchor)}"</p>`
+          : `<p class="muted" style="margin-top:10px;">No specific verbatim anchor attached.</p>`;
+
+        const bClass = data.status === "degraded" ? "degraded" : "ok";
+        out.innerHTML = `
+          <div class="banner ${bClass}">
+            <strong>${esc(data.status.toUpperCase())}</strong> · move=<code>${esc(data.selected_step)}</code> — ${esc(data.message)}
+          </div>
+          <div class="coach-box">
+            ${refusalHtml}
+            <div class="stage-label">Exactly 1 Socratic Guiding Question</div>
+            <div class="coach-question">${esc(data.guiding_question)}</div>
+            <div class="muted"><strong>Self-Check Rubric (hints only, no answer key):</strong></div>
+            <ul class="rubric-list">${hintsHtml}</ul>
+            ${anchorHtml}
+            <div class="gate-readout" style="margin-top:12px;">
+              <span class="pill ${v.single_question_ok ? "good" : "bad"}">Questions: ${esc(v.question_count)}</span>
+              <span class="pill ${v.answer_refused ? "good" : "bad"}">Answer withheld: ${esc(v.answer_refused)}</span>
+              <span class="pill ${v.grounding_ok ? "good" : "bad"}">Grounding ok: ${esc(v.grounding_ok)}</span>
+              <span class="pill ${(v.ungrounded_citations || []).length ? "bad" : "good"}">Ungrounded citations: ${(v.ungrounded_citations || []).length}</span>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        setBadge("s4", "degraded", "network error");
+        out.innerHTML = `<div class="banner degraded"><strong>Network Error:</strong> ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Ask Socratic Coach";
+      }
+    });
+
+    // Init
+    checkHealth();
+    updateGateReadout();
+  </script>
+</body>
+</html>
